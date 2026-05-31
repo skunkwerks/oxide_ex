@@ -1,6 +1,26 @@
 defmodule OxideTest do
   use ExUnit.Case, async: true
 
+  describe "native build config" do
+    test "honors explicit source build settings" do
+      assert Oxide.Native.Build.force_build?("1", false, "x86_64-unknown-linux-gnu")
+      assert Oxide.Native.Build.force_build?("true", false, "x86_64-unknown-linux-gnu")
+      assert Oxide.Native.Build.force_build?(nil, true, "x86_64-unknown-linux-gnu")
+      refute Oxide.Native.Build.force_build?(nil, false, "x86_64-unknown-linux-gnu")
+    end
+
+    test "source builds when no precompiled target is available" do
+      assert Oxide.Native.Build.force_build?(nil, false, "x86_64-unknown-freebsd")
+      refute Oxide.Native.Build.force_build?(nil, false, "x86_64-unknown-linux-gnu")
+    end
+
+    test "raises a clear error when source build needs Rustler" do
+      assert_raise RuntimeError, ~r/Rustler is not available/, fn ->
+        Oxide.Native.Build.ensure_rustler_available!(true, false)
+      end
+    end
+  end
+
   describe "extract/2" do
     test "extracts candidates from HTML" do
       candidates = Oxide.extract(~s(class="flex bg-red-500 hover:text-white"), "html")
